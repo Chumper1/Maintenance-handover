@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maintenance Handover Pro</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Barlow:wght@400;500;600;700&display=swap');
+:root {
+  --bg:#0A0C0F; --panel:#12151A; --panel2:#1A1E26; --border:#252A34;
+  --accent:#F5A623; --accent2:#E8520A; --blue:#3A9BDC; --green:#27AE60;
+  --red:#C0392B; --orange:#E67E22; --text:#CDD3DE; --muted:#556075; --white:#F0F4FA;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.4;}
+.header{background:linear-gradient(135deg,#0F1218,#1A1E26);border-bottom:2px solid var(--accent);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.header-title{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:3px;color:var(--white);line-height:1;}
+.header-title span{color:var(--accent);}
+.header-sub{font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+.live-clock{font-family:'Share Tech Mono',monospace;font-size:1.4rem;color:var(--accent);letter-spacing:2px;}
+.live-date{font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--muted);text-align:right;letter-spacing:1px;margin-top:2px;}
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:65px;z-index:40;overflow-x:auto;}
+.tabs::-webkit-scrollbar{height:0;}
+.tab{padding:11px 14px;font-family:'Bebas Neue',sans-serif;font-size:0.85rem;letter-spacing:1.5px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap;}
+.tab:hover{color:var(--text);} .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.main{max-width:900px;margin:0 auto;padding:16px 12px 110px;position:relative;z-index:1;}
+.pane{display:none;} .pane.active{display:block;}
+.s-head{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--accent);margin:20px 0 10px;display:flex;align-items:center;gap:8px;}
+.s-head::after{content:'';flex:1;height:1px;background:var(--border);}
+.panel{background:var(--panel);border:1px solid var(--border);padding:14px;margin-bottom:10px;}
+.field-label{font-family:'Share Tech Mono',monospace;font-size:0.62rem;text-transform:uppercase;letter-spacing:2px;color:var(--accent);margin-bottom:5px;display:block;}
+.fi{background:var(--panel2);border:1px solid var(--border);color:var(--white);padding:9px 11px;font-family:'Barlow',sans-serif;font-size:0.88rem;outline:none;width:100%;transition:border-color 0.2s;}
+.fi:focus{border-color:var(--accent);} select.fi option{background:var(--panel2);} textarea.fi{resize:vertical;line-height:1.55;}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;} .row .fi{flex:1;min-width:120px;}
+.btn{font-family:'Bebas Neue',sans-serif;font-size:0.95rem;letter-spacing:1.5px;padding:9px 18px;cursor:pointer;border:none;transition:all 0.2s;white-space:nowrap;}
+.btn-a{background:var(--accent);color:var(--bg);} .btn-a:hover{background:var(--accent2);color:#fff;}
+.btn-b{background:var(--blue);color:#fff;} .btn-b:hover{opacity:0.85;}
+.btn-g{background:var(--green);color:#fff;} .btn-g:hover{opacity:0.85;}
+.btn-r{background:var(--red);color:#fff;} .btn-r:hover{opacity:0.85;}
+.btn-o{background:none;border:1px solid var(--border);color:var(--muted);} .btn-o:hover{border-color:var(--red);color:var(--red);}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;}
+.spin-txt{display:none;font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--blue);letter-spacing:1px;}
+.badge{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border:1px solid;white-space:nowrap;}
+.b-critical{color:#E74C3C;border-color:#E74C3C;} .b-watch{color:#E67E22;border-color:#E67E22;}
+.b-routine{color:#27AE60;border-color:#27AE60;} .b-info{color:var(--muted);border-color:var(--border);}
+.log-entry{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--border);padding:11px 13px;margin-bottom:7px;position:relative;animation:fadeIn 0.2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:translateY(0);}}
+@keyframes listenPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0.5);}50%{box-shadow:0 0 0 18px rgba(192,57,43,0);}}
+.log-entry.critical{border-left-color:#E74C3C;} .log-entry.watch{border-left-color:#E67E22;}
+.log-entry.routine{border-left-color:#27AE60;} .log-entry.info{border-left-color:var(--muted);}
+.log-entry.carry-entry{background:#1a1510;}
+.log-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;}
+.log-time{font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--accent);}
+.log-cat{font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.log-text{font-size:0.85rem;line-height:1.5;color:var(--text);}
+.log-del{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--border);cursor:pointer;font-size:0.85rem;padding:2px 5px;transition:color 0.15s;}
+.log-del:hover{color:var(--red);}
+.carry-flag{font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--orange);letter-spacing:1px;margin-top:4px;}
+.fleet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-bottom:12px;}
+.fleet-card{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--border);padding:10px 12px;position:relative;}
+.fleet-card.running{border-left-color:var(--green);} .fleet-card.monitor{border-left-color:var(--orange);}
+.fleet-card.down{border-left-color:var(--red);} .fleet-card.parked{border-left-color:var(--muted);}
+.fleet-id{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;color:var(--white);}
+.fleet-type{font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.fleet-sbadge{font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:1px;padding:2px 8px;text-transform:uppercase;position:absolute;top:8px;right:8px;}
+.fleet-sbadge.running{background:rgba(39,174,96,0.15);color:var(--green);border:1px solid var(--green);}
+.fleet-sbadge.monitor{background:rgba(230,126,34,0.15);color:var(--orange);border:1px solid var(--orange);}
+.fleet-sbadge.down{background:rgba(192,57,43,0.2);color:var(--red);border:1px solid var(--red);}
+.fleet-sbadge.parked{background:rgba(85,96,117,0.15);color:var(--muted);border:1px solid var(--border);}
+.fleet-note{font-size:0.78rem;color:var(--text);margin-top:4px;line-height:1.4;}
+.fleet-smr{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);margin-top:3px;}
+.fleet-del{position:absolute;bottom:6px;right:8px;background:none;border:none;color:var(--border);cursor:pointer;font-size:0.72rem;transition:color 0.15s;}
+.fleet-del:hover{color:var(--red);}
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;}
+.crew-card{background:var(--panel2);border:1px solid var(--border);padding:10px 12px;position:relative;}
+.crew-name{font-family:'Barlow',sans-serif;font-weight:700;font-size:0.9rem;color:var(--white);}
+.crew-role{font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.crew-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;flex-shrink:0;}
+.crew-note{font-size:0.78rem;color:var(--text);line-height:1.4;margin-top:4px;}
+.crew-del{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--border);cursor:pointer;font-size:0.8rem;transition:color 0.15s;}
+.crew-del:hover{color:var(--red);}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;background:var(--panel2);border:1px solid var(--border);margin-bottom:6px;border-left:3px solid var(--border);transition:all 0.2s;}
+.check-item.done{border-left-color:var(--green);opacity:0.65;}
+.check-item input[type=checkbox]{width:18px;height:18px;cursor:pointer;flex-shrink:0;margin-top:2px;accent-color:var(--green);}
+.check-lbl{flex:1;font-size:0.85rem;line-height:1.4;} .check-lbl.done{text-decoration:line-through;color:var(--muted);}
+.check-time{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--green);white-space:nowrap;}
+.inc-card{background:var(--panel2);border:1px solid var(--red);border-left:4px solid var(--red);padding:12px;margin-bottom:8px;position:relative;}
+.inc-type{font-family:'Bebas Neue',sans-serif;font-size:0.95rem;letter-spacing:2px;color:var(--red);}
+.inc-del{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--border);cursor:pointer;font-size:0.8rem;transition:color 0.15s;}
+.inc-del:hover{color:var(--red);}
+.stats-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.stat-pill{background:var(--panel);border:1px solid var(--border);padding:8px 12px;display:flex;gap:8px;align-items:center;}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;line-height:1;color:var(--accent);}
+.stat-lbl{font-family:'Share Tech Mono',monospace;font-size:0.58rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);line-height:1.3;}
+.export-preview{background:var(--panel);border:1px solid var(--border);padding:20px;margin-bottom:14px;font-size:0.83rem;line-height:1.7;max-height:450px;overflow-y:auto;}
+.ep-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:2px;color:var(--accent);}
+.ep-meta{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);margin-bottom:14px;letter-spacing:1px;}
+.ep-section{font-family:'Bebas Neue',sans-serif;font-size:0.9rem;letter-spacing:2px;color:var(--accent);margin:12px 0 6px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.ep-entry{padding:5px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;}
+.ep-time{font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--accent);white-space:nowrap;}
+.ep-cat{font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--muted);white-space:nowrap;min-width:80px;text-transform:uppercase;}
+.ep-txt{flex:1;}
+.ep-notes{background:var(--panel2);padding:10px;border-left:3px solid var(--accent);margin-top:8px;font-size:0.83rem;line-height:1.6;}
+.ep-carry{color:var(--orange);font-family:'Share Tech Mono',monospace;font-size:0.65rem;}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:2px solid var(--accent);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:100;}
+.bottom-counts{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);line-height:1.6;}
+.bottom-counts span{color:var(--accent);}
+.empty{text-align:center;padding:24px;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:0.7rem;letter-spacing:1px;border:1px dashed var(--border);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--accent);padding:20px;width:100%;max-width:480px;position:relative;}
+.modal h3{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;color:var(--accent);margin-bottom:14px;}
+.modal-close{position:absolute;top:10px;right:14px;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 20px;font-family:'Share Tech Mono',monospace;font-size:0.75rem;letter-spacing:1px;z-index:300;display:none;border-radius:2px;white-space:nowrap;}
+
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff !important; color: #000 !important; font-family: Helvetica, Arial, sans-serif; font-size: 9pt; margin: 0; }
+  body::before { display: none !important; }
+  .header, .tabs, .bottom-bar, .btn-row, .btn, .log-del, .fleet-del, .crew-del, .inc-del, .modal-overlay, #toast { display: none !important; }
+  .main { padding: 0 !important; max-width: 100% !important; }
+  .pane { display: none !important; }
+  #pane-handover { display: block !important; }
+  .stats-bar, .btn-row { display: none !important; }
+  .export-preview { max-height: none !important; border: none !important; background: #fff !important; padding: 0 !important; color: #000 !important; font-size: 9pt; }
+  /* Header block */
+  .ep-title { font-size: 20pt !important; font-weight: bold; color: #000 !important; letter-spacing: 2px; background: #0F1218; color: #fff !important; padding: 8px 12px; display: block; margin-bottom: 2px; }
+  .ep-meta { font-family: Courier, monospace; font-size: 7.5pt !important; color: #555 !important; padding: 4px 0 10px; border-bottom: 2px solid #F5A623; margin-bottom: 8px; display: block; }
+  /* Section headings */
+  .ep-section { background: #0F1218 !important; color: #fff !important; font-weight: bold; font-size: 8pt !important; letter-spacing: 2px; text-transform: uppercase; padding: 4px 8px !important; margin: 10px 0 4px !important; border-bottom: 2px solid #F5A623 !important; display: block; }
+  /* Entries */
+  .ep-entry { display: flex !important; gap: 8px; padding: 4px 0 !important; border-bottom: 1px solid #ddd !important; page-break-inside: avoid; font-size: 8.5pt !important; }
+  .ep-time { font-family: Courier, monospace; font-size: 7.5pt !important; color: #8B6914 !important; white-space: nowrap; min-width: 35px; }
+  .ep-cat { font-family: Courier, monospace; font-size: 7pt !important; color: #777 !important; white-space: nowrap; min-width: 70px; text-transform: uppercase; }
+  .ep-carry { color: #E8520A !important; font-family: Courier, monospace; font-size: 7pt !important; }
+  .ep-notes { background: #FFFBF0 !important; border-left: 4px solid #F5A623 !important; padding: 8px 10px !important; margin: 4px 0 8px !important; font-size: 9pt !important; line-height: 1.6; }
+  /* Print page setup */
+  @page { margin: 12mm 12mm 14mm 12mm; size: A4; }
+}
+
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">MAINTENANCE <span>HANDOVER</span></div>
+    <div class="header-sub">Workshop &bull; Fleet &bull; Crew &bull; Safety</div>
+  </div>
+  <div style="text-align:right">
+    <div class="live-clock" id="clock">00:00:00</div>
+    <div class="live-date" id="liveDate">--</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="go('log')"      id="tab-log">📋 Log</div>
+  <div class="tab"        onclick="go('listen')"   id="tab-listen">👂 Listen</div>
+  <div class="tab"        onclick="go('voice')"    id="tab-voice">🎙 Voice</div>
+  <div class="tab"        onclick="go('fleet')"    id="tab-fleet">🚛 Fleet</div>
+  <div class="tab"        onclick="go('crew')"     id="tab-crew">👷 Crew</div>
+  <div class="tab"        onclick="go('prestart')" id="tab-prestart">✅ Pre-Start</div>
+  <div class="tab"        onclick="go('incident')" id="tab-incident">⚠ Incidents</div>
+  <div class="tab"        onclick="go('notes')"    id="tab-notes">📝 Notes</div>
+  <div class="tab"        onclick="go('handover')" id="tab-handover">📤 Handover</div>
+  <div class="tab"        onclick="go('history')"  id="tab-history">🗂 History</div>
+  <div class="tab"        onclick="go('setup')"    id="tab-setup">⚙ Setup</div>
+</div>
+
+<div class="main">
+
+<!-- LISTEN & CAPTURE -->
+<div class="pane" id="pane-listen">
+  <div class="s-head">Night Shift Verbal Capture</div>
+
+  <div style="background:var(--panel);border:1px solid var(--accent);border-left:4px solid var(--accent);padding:14px 16px;margin-bottom:14px;">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--accent);letter-spacing:1px;margin-bottom:8px;">HOW IT WORKS</div>
+    <div style="font-size:0.85rem;line-height:1.7;color:var(--text);">
+      1. Tap <strong style="color:var(--accent);">START LISTENING</strong> when the night shift bloke starts talking<br>
+      2. Let him talk — everything gets captured as he speaks<br>
+      3. Tap <strong style="color:var(--accent);">STOP</strong> when he is done<br>
+      4. Tap <strong style="color:var(--accent);">⚡ SUMMARISE</strong> — AI pulls out the key points<br>
+      5. Tap <strong style="color:var(--accent);">SAVE TO LOG</strong> — done
+    </div>
+  </div>
+
+  <!-- MIC BUTTON -->
+  <div style="background:var(--panel);border:1px solid var(--border);padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:14px;">
+    <div id="listenStatus" style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;">READY TO LISTEN</div>
+    <button id="listenBtn" onclick="toggleListen()"
+      style="width:90px;height:90px;border-radius:50%;border:3px solid var(--accent);background:var(--panel2);color:var(--accent);font-size:2.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;">
+      👂
+    </button>
+    <div id="listenTimer" style="font-family:'Share Tech Mono',monospace;font-size:1.3rem;color:var(--accent);display:none;">0:00</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);text-align:center;max-width:260px;line-height:1.6;">
+      Uses your iPhone mic. Tap the button, let the night shift manager talk. Captures everything.
+    </div>
+  </div>
+
+  <!-- RAW TRANSCRIPT -->
+  <div class="s-head">Raw Transcript</div>
+  <textarea id="listenTranscript" class="fi" rows="6"
+    placeholder="What was said will appear here as he speaks..."
+    style="margin-bottom:10px;font-size:0.85rem;line-height:1.6;"></textarea>
+
+  <!-- AI SUMMARY -->
+  <div class="s-head">AI Summary</div>
+  <textarea id="listenSummary" class="fi" rows="6"
+    placeholder="AI summary of key points will appear here after you tap Summarise..."
+    style="margin-bottom:10px;font-size:0.88rem;line-height:1.6;border-color:var(--blue);"></textarea>
+
+  <div class="btn-row">
+    <button class="btn btn-g" onclick="summariseListen()" id="summariseBtn">⚡ SUMMARISE</button>
+    <span class="spin-txt" id="listenSpin">SUMMARISING...</span>
+    <button class="btn btn-a" onclick="saveListenToLog()" id="saveListenBtn">💾 SAVE TO LOG</button>
+    <button class="btn btn-o" onclick="clearListen()">CLEAR</button>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="pane active" id="pane-log">
+  <div class="s-head">Add Entry</div>
+  <div class="panel">
+    <div class="row">
+      <input type="time" id="entryTime" class="fi" style="max-width:110px;">
+      <select id="entryCat" class="fi">
+        <option>Equipment</option><option>Safety</option><option>Personnel</option>
+        <option>Production</option><option>Maintenance</option><option>Workshop</option>
+        <option>Light Vehicle</option><option>Truck</option><option>Ancillary Plant</option>
+        <option>Drill Rig</option><option>Environmental</option><option>General</option>
+      </select>
+      <select id="entryPri" class="fi" style="max-width:130px;">
+        <option value="routine">Routine</option><option value="watch">Watch</option>
+        <option value="critical">Critical</option><option value="info">Info</option>
+      </select>
+    </div>
+    <textarea id="entryText" class="fi" rows="3" placeholder="What happened? What needs actioning?" style="margin-bottom:8px;"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--orange);margin-bottom:8px;cursor:pointer;">
+      <input type="checkbox" id="entryCarry" style="width:16px;height:16px;accent-color:var(--orange);"> Mark as CARRY FORWARD (job not completed this shift)
+    </label>
+    <div class="btn-row">
+      <button class="btn btn-a" onclick="addLogEntry()">+ ADD ENTRY</button>
+      <button class="btn btn-b" onclick="fixGrammar('entryText','sp1')">✏ FIX WRITING</button>
+      <span class="spin-txt" id="sp1">FIXING...</span>
+    </div>
+  </div>
+  <div class="s-head">Shift Log</div>
+  <div id="logList"></div>
+</div>
+
+<!-- VOICE -->
+<div class="pane" id="pane-voice">
+  <div class="s-head">Voice Entry</div>
+  <div class="panel" style="border-color:var(--accent);">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--accent);line-height:1.9;margin-bottom:10px;">
+      🎙 iPHONE: Tap box below → tap 🎤 mic key on keyboard → speak → Done → Fix Writing → Save
+    </div>
+    <div class="row">
+      <select id="voiceCat" class="fi">
+        <option>Equipment</option><option>Safety</option><option>Personnel</option>
+        <option>Production</option><option>Maintenance</option><option>Workshop</option>
+        <option>Light Vehicle</option><option>Truck</option><option>Ancillary Plant</option>
+        <option>Drill Rig</option><option>Environmental</option><option>General</option>
+      </select>
+      <select id="voicePri" class="fi" style="max-width:130px;">
+        <option value="routine">Routine</option><option value="watch">Watch</option>
+        <option value="critical">Critical</option><option value="info">Info</option>
+      </select>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--orange);margin-bottom:8px;cursor:pointer;">
+      <input type="checkbox" id="voiceCarry" style="width:16px;height:16px;accent-color:var(--orange);"> Mark as CARRY FORWARD
+    </label>
+    <textarea id="voiceDictation" class="fi" rows="5" style="border-color:var(--accent);font-size:1rem;margin-bottom:8px;"
+      inputmode="text" autocorrect="on" spellcheck="true"
+      placeholder="Tap here → tap 🎤 mic key on iPhone keyboard → speak → tap Done"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-a" onclick="saveVoice()">💾 SAVE</button>
+      <button class="btn btn-b" onclick="fixGrammar('voiceDictation','sp2')">✏ FIX WRITING</button>
+      <span class="spin-txt" id="sp2">FIXING...</span>
+      <button class="btn btn-o" onclick="sv('voiceDictation','')">CLEAR</button>
+    </div>
+  </div>
+  <div class="s-head">Voice Entries</div>
+  <div id="voiceList"></div>
+</div>
+
+<!-- FLEET -->
+<div class="pane" id="pane-fleet">
+  <div class="s-head">Add / Update Equipment</div>
+  <div class="panel">
+    <div class="row">
+      <div style="flex:1;min-width:100px;"><label class="field-label">Fleet / Asset ID</label><input type="text" id="fleetId" class="fi" placeholder="e.g. DT001, LV12, EX03"></div>
+      <div style="flex:1;min-width:120px;"><label class="field-label">Type</label>
+        <select id="fleetType" class="fi">
+          <option>Drill Rig</option><option>Excavator</option><option>Dump Truck</option>
+          <option>Grader</option><option>Dozer</option><option>Loader</option>
+          <option>Water Cart</option><option>Service Truck</option><option>Light Vehicle</option>
+          <option>Generator</option><option>Compressor</option><option>Crane</option>
+          <option>Forklift</option><option>Fuel Truck</option><option>Lube Truck</option>
+          <option>Ancillary Plant</option><option>Other</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:110px;"><label class="field-label">Status</label>
+        <select id="fleetStatus" class="fi">
+          <option value="running">Running</option>
+          <option value="monitor">Monitor</option>
+          <option value="down">Down</option>
+          <option value="parked">Parked / Standby</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div style="flex:1;min-width:100px;"><label class="field-label">SMR / Hours</label><input type="text" id="fleetSmr" class="fi" placeholder="e.g. 4521 hrs"></div>
+      <div style="flex:2;min-width:180px;"><label class="field-label">Defects / Notes / Next PM</label><input type="text" id="fleetNote" class="fi" placeholder="Defect, repair status, next service due..."></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-a" onclick="addFleet()">+ ADD / UPDATE EQUIPMENT</button></div>
+  </div>
+  <div style="display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap;font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);">
+    <span><span style="display:inline-block;width:10px;height:10px;background:var(--green);border-radius:50%;margin-right:5px;"></span>Running</span>
+    <span><span style="display:inline-block;width:10px;height:10px;background:var(--orange);border-radius:50%;margin-right:5px;"></span>Monitor</span>
+    <span><span style="display:inline-block;width:10px;height:10px;background:var(--red);border-radius:50%;margin-right:5px;"></span>Down</span>
+    <span><span style="display:inline-block;width:10px;height:10px;background:var(--muted);border-radius:50%;margin-right:5px;"></span>Parked/Standby</span>
+  </div>
+  <div class="s-head">Fleet Status Board</div>
+  <div class="fleet-grid" id="fleetGrid"></div>
+</div>
+
+<!-- CREW -->
+<div class="pane" id="pane-crew">
+  <div class="s-head">Add Crew Member</div>
+  <div class="panel">
+    <div class="row">
+      <div style="flex:2;min-width:140px;"><label class="field-label">Name</label><input type="text" id="crewName" class="fi" placeholder="Full name"></div>
+      <div style="flex:2;min-width:130px;"><label class="field-label">Role / Trade</label><input type="text" id="crewRole" class="fi" placeholder="e.g. Fitter, Electrician, Operator"></div>
+      <div style="flex:1;min-width:120px;"><label class="field-label">Status</label>
+        <select id="crewStatus" class="fi">
+          <option value="on">On Shift</option><option value="absent">Absent</option>
+          <option value="restricted">Restricted Duties</option><option value="injured">Injured</option>
+          <option value="offsite">Off Site</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:8px;"><label class="field-label">Notes (welfare, tasks assigned, performance)</label>
+      <textarea id="crewNote" class="fi" rows="2" placeholder="Any notes about this person this swing..."></textarea>
+    </div>
+    <div class="btn-row"><button class="btn btn-a" onclick="addCrew()">+ ADD CREW</button></div>
+  </div>
+  <div class="s-head">Crew This Swing</div>
+  <div class="crew-grid" id="crewGrid"></div>
+</div>
+
+<!-- PRE-START -->
+<div class="pane" id="pane-prestart">
+  <div class="s-head">Pre-Start Checklist</div>
+  <div class="panel" style="margin-bottom:14px;">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);margin-bottom:10px;line-height:1.7;">Tick each item as completed. Time stamps automatically. Reset each swing from Setup tab.</div>
+    <div id="checkList"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-g" onclick="tickAll()">TICK ALL</button>
+      <button class="btn btn-o" onclick="resetChecks()">RESET ALL</button>
+    </div>
+  </div>
+  <div class="s-head">Add Custom Check</div>
+  <div class="panel">
+    <div class="row" style="margin-bottom:0;">
+      <input type="text" id="newCheck" class="fi" placeholder="Add a custom pre-start check item...">
+      <button class="btn btn-a" onclick="addCheck()" style="white-space:nowrap;">+ ADD</button>
+    </div>
+  </div>
+</div>
+
+<!-- INCIDENTS -->
+<div class="pane" id="pane-incident">
+  <div class="s-head">Log Incident / Near Miss</div>
+  <div class="panel">
+    <div class="row">
+      <div style="flex:1;min-width:130px;"><label class="field-label">Type</label>
+        <select id="incType" class="fi">
+          <option>Near Miss</option><option>First Aid</option><option>Medical Treatment</option>
+          <option>Lost Time Injury</option><option>Property Damage</option>
+          <option>Environmental</option><option>Hazard Identified</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:100px;"><label class="field-label">Time</label><input type="time" id="incTime" class="fi"></div>
+      <div style="flex:2;min-width:140px;"><label class="field-label">Location</label><input type="text" id="incLocation" class="fi" placeholder="Where did it happen?"></div>
+    </div>
+    <div style="margin-bottom:8px;"><label class="field-label">Person/s Involved</label><input type="text" id="incPerson" class="fi" placeholder="Name/s or 'No persons involved'"></div>
+    <div style="margin-bottom:8px;"><label class="field-label">What Happened</label><textarea id="incWhat" class="fi" rows="3" placeholder="Describe the incident clearly..."></textarea></div>
+    <div style="margin-bottom:8px;"><label class="field-label">Immediate Action Taken</label><textarea id="incAction" class="fi" rows="2" placeholder="What was done immediately?"></textarea></div>
+    <div style="margin-bottom:8px;"><label class="field-label">Reported To</label><input type="text" id="incReported" class="fi" placeholder="Who was notified?"></div>
+    <div class="btn-row">
+      <button class="btn btn-r" onclick="addIncident()">⚠ LOG INCIDENT</button>
+      <button class="btn btn-b" onclick="fixGrammar('incWhat','sp3')">✏ FIX WRITING</button>
+      <span class="spin-txt" id="sp3">FIXING...</span>
+    </div>
+  </div>
+  <div class="s-head">Incidents This Swing</div>
+  <div id="incList"></div>
+</div>
+
+<!-- NOTES -->
+<div class="pane" id="pane-notes">
+  <div class="s-head">End of Swing Summary</div>
+  <div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);margin-bottom:10px;line-height:1.7;">Write your summary or tap AUTO-GENERATE — AI reads your entire shift and writes it for you.</div>
+  <textarea id="handoverNotes" class="fi" rows="10" oninput="saveNotes()"
+    placeholder="Key things the incoming manager needs to know&#10;• Equipment flagged for monitoring&#10;• Jobs not completed — carried forward&#10;• Crew welfare or performance issues&#10;• Incidents or near misses&#10;• Priorities for his first 12 hours"
+    style="margin-bottom:10px;"></textarea>
+  <div class="btn-row">
+    <button class="btn btn-a" onclick="saveNotes();showToast('Notes saved.')">SAVE NOTES</button>
+    <button class="btn btn-g" onclick="autoGenerate()" id="autoBtn">⚡ AUTO-GENERATE</button>
+    <span class="spin-txt" id="autoSpin">GENERATING...</span>
+    <button class="btn btn-b" onclick="fixGrammar('handoverNotes','sp4')">✏ FIX WRITING</button>
+    <span class="spin-txt" id="sp4">FIXING...</span>
+  </div>
+</div>
+
+<!-- HANDOVER -->
+<div class="pane" id="pane-handover">
+  <div class="s-head">Handover Document</div>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="export-preview" id="exportPreview"></div>
+  <div class="btn-row">
+    <button class="btn btn-a" onclick="window.print()">🖨 PRINT / PDF</button>
+    <button class="btn btn-b" onclick="openEmail()">✉ EMAIL</button>
+    <button class="btn btn-o" onclick="refreshExport()">↻ REFRESH</button>
+  </div>
+</div>
+
+
+<!-- HISTORY -->
+<div class="pane" id="pane-history">
+  <div class="s-head">Past Swing Archive</div>
+  <div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);margin-bottom:12px;line-height:1.7;">
+    Each completed swing is saved here automatically when you start a new swing.<br>
+    Tap any swing to expand and read the full handover.
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<!-- SETUP -->
+<div class="pane" id="pane-setup">
+  <div class="s-head">Roster Details</div>
+  <div class="panel">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label class="field-label">Your Name (Outgoing)</label><input type="text" id="setupOut" class="fi" placeholder="Your name" oninput="saveSetup()"></div>
+      <div><label class="field-label">Incoming Manager</label><input type="text" id="setupIn" class="fi" placeholder="Their name" oninput="saveSetup()"></div>
+      <div><label class="field-label">Site / Location</label><input type="text" id="setupSite" class="fi" placeholder="Mine site" oninput="saveSetup()"></div>
+      <div><label class="field-label">Shift Type</label>
+        <select id="setupShift" class="fi" onchange="saveSetup()">
+          <option>Day Shift</option><option>Night Shift</option><option>Swing</option><option>Roster Rotation</option>
+        </select>
+      </div>
+      <div><label class="field-label">Department</label><input type="text" id="setupDept" class="fi" placeholder="e.g. Maintenance, Workshop" oninput="saveSetup()"></div>
+      <div><label class="field-label">Area / Cost Centre</label><input type="text" id="setupArea" class="fi" placeholder="e.g. North Pit, Surface" oninput="saveSetup()"></div>
+    </div>
+  </div>
+  <div class="s-head">New Swing</div>
+  <div class="panel">
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;line-height:1.6;">Clears the log, fleet, crew, incidents and pre-start checks. Setup details are kept.</p>
+    <button class="btn btn-b" onclick="newSwing()">🔄 START NEW SWING</button>
+  </div>
+  <div class="s-head" style="color:var(--red);">Danger Zone</div>
+  <div class="panel"><button class="btn btn-o" onclick="clearAll()">CLEAR EVERYTHING</button></div>
+</div>
+
+</div><!-- /main -->
+
+<div class="bottom-bar">
+  <div class="bottom-counts" id="bottomCounts">Log: <span>0</span> | Critical: <span>0</span> | Fleet: <span>0</span> | Incidents: <span>0</span></div>
+  <button class="btn btn-a" onclick="go('handover')" style="font-size:0.85rem;padding:8px 14px;">VIEW HANDOVER</button>
+</div>
+
+<div class="modal-overlay" id="emailModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeEmail()">✕</button>
+    <h3>Email Handover</h3>
+    <div style="margin-bottom:10px;"><label class="field-label">Recipient Email</label><input type="email" id="emailTo" class="fi" placeholder="manager@company.com"></div>
+    <div style="margin-bottom:10px;"><label class="field-label">Subject</label><input type="text" id="emailSubject" class="fi"></div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button class="btn btn-o" onclick="closeEmail()">CANCEL</button>
+      <button class="btn btn-a" onclick="sendEmail()">OPEN IN MAIL</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+function br(s){if(!s)return '';var r='';for(var i=0;i<s.length;i++){r+=s[i]==='\n'?'<br>':s[i];}return r;}
+// STATE
+let logEntries=[], fleetItems=[], crewMembers=[], incidents=[], checklist=[], handoverNotes='';
+let setup={out:'',inMgr:'',site:'',shift:'Day Shift',dept:'',area:''};
+const SK={log:'mhp2_log',fleet:'mhp2_fleet',crew:'mhp2_crew',inc:'mhp2_inc',chk:'mhp2_chk',notes:'mhp2_notes',setup:'mhp2_setup',history:'mhp2_history'};
+let swingHistory=[];
+const DEFAULT_CHECKS=[
+  // DRILL RIGS
+  'Drill rig pre-starts completed and signed off',
+  'Drill rig defect books checked and up to date',
+  'Drill rig fluid levels checked (engine oil, hydraulic, coolant)',
+  'Drill rig bit count confirmed',
+  // LIGHT VEHICLES
+  'Light vehicle pre-starts completed and signed off',
+  'Light vehicle defect books checked',
+  'Light vehicle tyre count and condition checked',
+  'Light vehicle oil levels checked',
+  // WORKSHOP SAFETY
+  'Workshop safety check completed',
+  'Workshop housekeeping done — walkways and bays clear',
+  'Fire extinguishers and first aid kit checked',
+  'Isolation register reviewed and up to date',
+  // CONSUMABLES
+  'Oil count completed and recorded',
+  'Filter count completed and recorded',
+  'Tyre count completed and recorded',
+];
+const CREW_COLORS={on:'#27AE60',absent:'#E74C3C',restricted:'#E67E22',injured:'#C0392B',offsite:'#3A9BDC'};
+const CREW_LABELS={on:'On Shift',absent:'Absent',restricted:'Restricted Duties',injured:'Injured',offsite:'Off Site'};
+
+function init(){
+  load(); tick(); setInterval(tick,1000); prefillTimes(); renderAll();
+}
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+  document.getElementById('liveDate').textContent=n.toLocaleDateString('en-AU',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+}
+function prefillTimes(){
+  const t=nowTime();
+  ['entryTime','incTime'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=t;});
+}
+function renderAll(){renderLog();renderVoice();renderFleet();renderCrew();renderChecklist();renderIncidents();renderNotes();renderSetup();renderHistory();updateBottom();}
+
+function renderHistory(){
+  var list=document.getElementById('historyList');
+  if(!list)return;
+  if(!swingHistory.length){
+    list.innerHTML='<div class="empty">NO PAST SWINGS ARCHIVED YET.<br>WHEN YOU START A NEW SWING, THIS SWING IS SAVED HERE.</div>';
+    return;
+  }
+  var html='';
+  var reversed=swingHistory.slice().reverse();
+  for(var i=0;i<reversed.length;i++){
+    var sw=reversed[i];
+    var idx=swingHistory.length-1-i;
+    var carries=sw.log.filter(function(e){return e.carry;}).length;
+    var crits=sw.log.filter(function(e){return e.priority==='critical';}).length;
+    var inc=sw.incidents.length;
+    var dn=sw.fleet.filter(function(f){return f.status==='down';}).length;
+    var badges='';
+    if(crits>0) badges+='<span style="font-family:Share Tech Mono,monospace;font-size:0.6rem;color:var(--red);">'+crits+' critical</span> ';
+    if(carries>0) badges+='<span style="font-family:Share Tech Mono,monospace;font-size:0.6rem;color:var(--orange);">'+carries+' carry fwd</span> ';
+    if(inc>0) badges+='<span style="font-family:Share Tech Mono,monospace;font-size:0.6rem;color:var(--red);">'+inc+' incidents</span> ';
+    if(dn>0) badges+='<span style="font-family:Share Tech Mono,monospace;font-size:0.6rem;color:var(--red);">'+dn+' down</span> ';
+    html+='<div style="background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--accent);margin-bottom:10px;">';
+    html+='<div style="padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;" onclick="toggleHistory('+idx+')">';
+    html+='<div>';
+    html+='<div style="font-family:Bebas Neue,sans-serif;font-size:1.05rem;letter-spacing:2px;color:var(--white);">'+(sw.setup.shift||'Swing')+' — '+sw.savedAt+'</div>';
+    html+='<div style="font-family:Share Tech Mono,monospace;font-size:0.62rem;color:var(--muted);margin-top:3px;">'+(sw.setup.out||'?')+' to '+(sw.setup.inMgr||'?')+' | '+(sw.setup.site||'?')+'</div>';
+    html+='<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;"><span style="font-family:Share Tech Mono,monospace;font-size:0.6rem;color:var(--accent);">'+sw.log.length+' entries</span> '+badges+'</div>';
+    html+='</div>';
+    html+='<div style="display:flex;gap:8px;flex-shrink:0;">';
+    html+='<button class="btn btn-o" style="font-size:0.7rem;padding:6px 10px;" onclick="event.stopPropagation();deleteHistory('+idx+')">DELETE</button>';
+    html+='<span style="font-family:Share Tech Mono,monospace;font-size:0.8rem;color:var(--accent);" id="htoggle-'+idx+'">&#9660;</span>';
+    html+='</div></div>';
+    html+='<div id="hdetail-'+idx+'" style="display:none;border-top:1px solid var(--border);padding:14px;font-size:0.82rem;line-height:1.6;">';
+    html+=buildHistoryDetail(sw);
+    html+='</div></div>';
+  }
+  list.innerHTML=html;
+}
+function toggleHistory(idx){
+  const d=document.getElementById('hdetail-'+idx);
+  const t=document.getElementById('htoggle-'+idx);
+  if(!d)return;
+  const open=d.style.display==='block';
+  d.style.display=open?'none':'block';
+  if(t)t.textContent=open?'▼':'▲';
+}
+
+function buildHistoryDetail(sw){
+  var pl={critical:'CRITICAL',watch:'WATCH',routine:'ROUTINE',info:'INFO'};
+  var h='';
+  if(sw.notes){
+    h+='<div style="background:var(--panel2);border-left:3px solid var(--accent);padding:10px;margin-bottom:10px;font-size:0.83rem;">'+br(esc(sw.notes))+'</div>';
+  }
+  var carries=sw.log.filter(function(e){return e.carry;});
+  if(carries.length){
+    h+='<div style="font-family:Share Tech Mono,monospace;font-size:0.7rem;color:var(--orange);letter-spacing:1px;margin-bottom:4px;">CARRY FORWARD</div>';
+    for(var i=0;i<carries.length;i++){
+      h+='<div style="padding:3px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;font-size:0.8rem;">';
+      h+='<span style="color:var(--orange);white-space:nowrap;">'+carries[i].time+'</span>';
+      h+='<span style="flex:1;">'+esc(carries[i].text)+'</span></div>';
+    }
+    h+='<br>';
+  }
+  if(sw.incidents.length){
+    h+='<div style="font-family:Share Tech Mono,monospace;font-size:0.7rem;color:var(--red);letter-spacing:1px;margin-bottom:4px;">INCIDENTS</div>';
+    for(var i=0;i<sw.incidents.length;i++){
+      var inc=sw.incidents[i];
+      h+='<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:0.8rem;">';
+      h+='<strong>'+esc(inc.type)+'</strong> '+inc.time+(inc.location?' | '+esc(inc.location):'')+'<br>'+esc(inc.what)+'</div>';
+    }
+    h+='<br>';
+  }
+  var sorted=sw.log.slice().sort(function(a,b){return a.time.localeCompare(b.time);});
+  h+='<div style="font-family:Share Tech Mono,monospace;font-size:0.7rem;color:var(--accent);letter-spacing:1px;margin-bottom:4px;">SHIFT LOG ('+sorted.length+' entries)</div>';
+  for(var i=0;i<sorted.length;i++){
+    var e=sorted[i];
+    var pc=e.priority==='critical'?'#E74C3C':e.priority==='watch'?'#E67E22':e.priority==='routine'?'#27AE60':'#556075';
+    h+='<div style="padding:3px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;font-size:0.8rem;">';
+    h+='<span style="font-family:Share Tech Mono,monospace;font-size:0.68rem;color:var(--accent);white-space:nowrap;">'+e.time+'</span>';
+    h+='<span style="font-family:Share Tech Mono,monospace;font-size:0.62rem;color:var(--muted);min-width:70px;">'+e.category+'</span>';
+    h+='<span style="font-family:Share Tech Mono,monospace;font-size:0.62rem;color:'+pc+';white-space:nowrap;">'+(pl[e.priority]||e.priority)+'</span>';
+    h+='<span style="flex:1;">'+esc(e.text)+'</span></div>';
+  }
+  if(sw.fleet.length){
+    h+='<br><div style="font-family:Share Tech Mono,monospace;font-size:0.7rem;color:var(--accent);letter-spacing:1px;margin-bottom:4px;">FLEET</div>';
+    for(var i=0;i<sw.fleet.length;i++){
+      var f=sw.fleet[i];
+      var fc=f.status==='running'?'#27AE60':f.status==='monitor'?'#E67E22':f.status==='down'?'#E74C3C':'#556075';
+      h+='<div style="padding:3px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;font-size:0.8rem;">';
+      h+='<strong>'+esc(f.id)+'</strong> ';
+      h+='<span style="font-family:Share Tech Mono,monospace;font-size:0.65rem;color:'+fc+';">'+f.status.toUpperCase()+'</span> ';
+      h+='<span style="color:var(--muted);">'+esc(f.type)+(f.note?' — '+esc(f.note):'')+'</span></div>';
+    }
+  }
+  if(sw.crew.length){
+    h+='<br><div style="font-family:Share Tech Mono,monospace;font-size:0.7rem;color:var(--accent);letter-spacing:1px;margin-bottom:4px;">CREW</div>';
+    for(var i=0;i<sw.crew.length;i++){
+      var c=sw.crew[i];
+      h+='<div style="padding:3px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;font-size:0.8rem;">';
+      h+='<strong>'+esc(c.name)+'</strong> ';
+      h+='<span style="color:var(--muted);">'+(c.role||'')+'</span> ';
+      h+='<span style="font-family:Share Tech Mono,monospace;font-size:0.65rem;color:'+(CREW_COLORS[c.status]||'#556075')+'">'+(CREW_LABELS[c.status]||c.status)+'</span></div>';
+    }
+  }
+  return h;
+}
+function deleteHistory(idx){
+  if(!confirm('Delete this swing from history?'))return;
+  swingHistory.splice(idx,1);persist();renderHistory();
+}
+
+// STORAGE
+function persist(){
+  try{
+    localStorage.setItem(SK.log,JSON.stringify(logEntries));
+    localStorage.setItem(SK.fleet,JSON.stringify(fleetItems));
+    localStorage.setItem(SK.crew,JSON.stringify(crewMembers));
+    localStorage.setItem(SK.inc,JSON.stringify(incidents));
+    localStorage.setItem(SK.chk,JSON.stringify(checklist));
+    localStorage.setItem(SK.notes,handoverNotes);
+    localStorage.setItem(SK.setup,JSON.stringify(setup));
+    localStorage.setItem(SK.history,JSON.stringify(swingHistory));
+  }catch(e){}
+}
+function load(){
+  try{
+    logEntries=JSON.parse(localStorage.getItem(SK.log)||'[]');
+    fleetItems=JSON.parse(localStorage.getItem(SK.fleet)||'[]');
+    crewMembers=JSON.parse(localStorage.getItem(SK.crew)||'[]');
+    incidents=JSON.parse(localStorage.getItem(SK.inc)||'[]');
+    const ck=localStorage.getItem(SK.chk);
+    checklist=ck?JSON.parse(ck):DEFAULT_CHECKS.map(t=>({text:t,done:false,time:'',custom:false}));
+    handoverNotes=localStorage.getItem(SK.notes)||'';
+    const s=localStorage.getItem(SK.setup);
+    if(s)setup=JSON.parse(s);
+    const h=localStorage.getItem(SK.history);
+    if(h)swingHistory=JSON.parse(h);
+  }catch(e){checklist=DEFAULT_CHECKS.map(t=>({text:t,done:false,time:'',custom:false}));}
+}
+function saveSetup(){
+  setup.out=v('setupOut');setup.inMgr=v('setupIn');setup.site=v('setupSite');
+  setup.shift=v('setupShift');setup.dept=v('setupDept');setup.area=v('setupArea');
+  persist();
+}
+function saveNotes(){handoverNotes=v('handoverNotes');persist();}
+function renderSetup(){sv('setupOut',setup.out||'');sv('setupIn',setup.inMgr||'');sv('setupSite',setup.site||'');sv('setupShift',setup.shift||'Day Shift');sv('setupDept',setup.dept||'');sv('setupArea',setup.area||'');}
+function renderNotes(){sv('handoverNotes',handoverNotes||'');}
+
+// TABS
+function go(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('pane-'+name).classList.add('active');
+  if(name==='handover')refreshExport();
+  if(name==='log'||name==='voice')prefillTimes();
+}
+
+// LOG
+function addLogEntry(){
+  const text=v('entryText').trim();
+  if(!text){flash('entryText');return;}
+  logEntries.unshift({id:Date.now(),type:'text',time:v('entryTime')||nowTime(),category:v('entryCat'),priority:v('entryPri'),carry:document.getElementById('entryCarry').checked,text,date:new Date().toISOString()});
+  persist();renderLog();updateBottom();sv('entryText','');document.getElementById('entryCarry').checked=false;prefillTimes();
+}
+function renderLog(){
+  const list=document.getElementById('logList');
+  const entries=logEntries.filter(e=>e.type==='text');
+  list.innerHTML=entries.length?entries.map(e=>logHTML(e)).join(''):'<div class="empty">NO LOG ENTRIES YET</div>';
+}
+function renderVoice(){
+  const list=document.getElementById('voiceList');
+  const entries=logEntries.filter(e=>e.type==='voice');
+  list.innerHTML=entries.length?entries.map(e=>logHTML(e)).join(''):'<div class="empty">NO VOICE ENTRIES YET</div>';
+}
+function logHTML(e){
+  const pl={critical:'CRITICAL',watch:'WATCH',routine:'ROUTINE',info:'INFO'};
+  return `<div class="log-entry ${e.priority}${e.carry?' carry-entry':''}">
+    <button class="log-del" onclick="delLog(${e.id})">✕</button>
+    <div class="log-meta">
+      <span class="log-time">${e.time||'--:--'}</span>
+      <span class="log-cat">${e.category}</span>
+      <span class="badge b-${e.priority}">${pl[e.priority]||e.priority}</span>
+      ${e.type==='voice'?'<span style="font-size:0.75rem">🎙</span>':''}
+    </div>
+    <div class="log-text">${esc(e.text)}</div>
+    ${e.carry?'<div class="carry-flag">↳ CARRY FORWARD — NOT COMPLETED THIS SHIFT</div>':''}
+  </div>`;
+}
+function delLog(id){logEntries=logEntries.filter(e=>e.id!==id);persist();renderLog();renderVoice();updateBottom();}
+
+// VOICE
+function saveVoice(){
+  const text=v('voiceDictation').trim();
+  if(!text){alert('Nothing to save. Tap the text box, use the 🎤 mic key, speak, tap Done, then Save.');return;}
+  logEntries.unshift({id:Date.now(),type:'voice',time:nowTime(),category:v('voiceCat'),priority:v('voicePri'),carry:document.getElementById('voiceCarry').checked,text,date:new Date().toISOString()});
+  persist();renderVoice();updateBottom();sv('voiceDictation','');document.getElementById('voiceCarry').checked=false;showToast('Voice entry saved ✓');
+}
+
+// FLEET
+function addFleet(){
+  const id=v('fleetId').trim();if(!id){flash('fleetId');return;}
+  const item={id,type:v('fleetType'),status:v('fleetStatus'),smr:v('fleetSmr'),note:v('fleetNote'),updated:nowTime()};
+  const idx=fleetItems.findIndex(f=>f.id.toLowerCase()===id.toLowerCase());
+  if(idx>-1)fleetItems[idx]=item; else fleetItems.unshift(item);
+  persist();renderFleet();updateBottom();['fleetId','fleetSmr','fleetNote'].forEach(x=>sv(x,''));showToast(idx>-1?'Equipment updated ✓':'Equipment added ✓');
+}
+function renderFleet(){
+  const grid=document.getElementById('fleetGrid');
+  if(!fleetItems.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">NO EQUIPMENT ADDED YET</div>';return;}
+  const statusLabel={running:'RUNNING',monitor:'MONITOR',down:'DOWN',parked:'STANDBY'};
+  grid.innerHTML=fleetItems.map(f=>`
+    <div class="fleet-card ${f.status}">
+      <div class="fleet-sbadge ${f.status}">${statusLabel[f.status]||f.status.toUpperCase()}</div>
+      <div class="fleet-id">${esc(f.id)}</div>
+      <div class="fleet-type">${esc(f.type)}</div>
+      ${f.smr?`<div class="fleet-smr">SMR: ${esc(f.smr)}</div>`:''}
+      ${f.note?`<div class="fleet-note">${esc(f.note)}</div>`:''}
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--muted);margin-top:6px;">Updated ${f.updated}</div>
+      <button class="fleet-del" onclick="delFleet('${esc(f.id)}')">✕ Remove</button>
+    </div>`).join('');
+}
+function delFleet(id){fleetItems=fleetItems.filter(f=>f.id!==id);persist();renderFleet();updateBottom();}
+
+// CREW
+function addCrew(){
+  const name=v('crewName').trim();if(!name){flash('crewName');return;}
+  crewMembers.unshift({id:Date.now(),name,role:v('crewRole'),status:v('crewStatus'),note:v('crewNote')});
+  persist();renderCrew();['crewName','crewRole','crewNote'].forEach(x=>sv(x,''));showToast('Crew member added ✓');
+}
+function renderCrew(){
+  const grid=document.getElementById('crewGrid');
+  if(!crewMembers.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">NO CREW ADDED YET</div>';return;}
+  grid.innerHTML=crewMembers.map(c=>`
+    <div class="crew-card">
+      <button class="crew-del" onclick="delCrew(${c.id})">✕</button>
+      <div class="crew-role">${esc(c.role||'No role')}</div>
+      <div class="crew-name"><span class="crew-dot" style="background:${CREW_COLORS[c.status]||'#556075'};"></span>${esc(c.name)}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:${CREW_COLORS[c.status]||'var(--muted)'};margin-top:2px;">${CREW_LABELS[c.status]||c.status}</div>
+      ${c.note?`<div class="crew-note">${esc(c.note)}</div>`:''}
+    </div>`).join('');
+}
+function delCrew(id){crewMembers=crewMembers.filter(c=>c.id!==id);persist();renderCrew();}
+
+// CHECKLIST
+function renderChecklist(){
+  document.getElementById('checkList').innerHTML=checklist.map((item,i)=>`
+    <div class="check-item${item.done?' done':''}">
+      <input type="checkbox" ${item.done?'checked':''} onchange="tickItem(${i})">
+      <span class="check-lbl${item.done?' done':''}">${esc(item.text)}</span>
+      ${item.done&&item.time?`<span class="check-time">✓ ${item.time}</span>`:''}
+      ${item.custom?`<button onclick="removeCheck(${i})" style="background:none;border:none;color:var(--border);cursor:pointer;font-size:0.72rem;padding:0 3px;" title="Remove">✕</button>`:''}
+    </div>`).join('');
+}
+function tickItem(i){checklist[i].done=!checklist[i].done;checklist[i].time=checklist[i].done?nowTime():'';persist();renderChecklist();}
+function tickAll(){checklist.forEach(c=>{c.done=true;c.time=nowTime();});persist();renderChecklist();}
+function resetChecks(){checklist.forEach(c=>{c.done=false;c.time='';});persist();renderChecklist();}
+function addCheck(){const t=v('newCheck').trim();if(!t)return;checklist.push({text:t,done:false,time:'',custom:true});persist();renderChecklist();sv('newCheck','');}
+function removeCheck(i){checklist.splice(i,1);persist();renderChecklist();}
+
+// INCIDENTS
+function addIncident(){
+  const what=v('incWhat').trim();if(!what){flash('incWhat');return;}
+  incidents.unshift({id:Date.now(),type:v('incType'),time:v('incTime')||nowTime(),location:v('incLocation'),person:v('incPerson'),what,action:v('incAction'),reported:v('incReported'),date:new Date().toISOString()});
+  persist();renderIncidents();updateBottom();['incLocation','incPerson','incWhat','incAction','incReported'].forEach(x=>sv(x,''));showToast('Incident logged ✓');
+}
+function renderIncidents(){
+  const list=document.getElementById('incList');
+  if(!incidents.length){list.innerHTML='<div class="empty">NO INCIDENTS LOGGED THIS SWING</div>';return;}
+  list.innerHTML=incidents.map(inc=>`
+    <div class="inc-card">
+      <button class="inc-del" onclick="delInc(${inc.id})">✕</button>
+      <div class="inc-type">${esc(inc.type)}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);margin-bottom:6px;">${inc.time}${inc.location?' | '+esc(inc.location):''}</div>
+      ${inc.person?`<div style="font-size:0.8rem;margin-bottom:4px;"><strong>Involved:</strong> ${esc(inc.person)}</div>`:''}
+      <div style="font-size:0.85rem;margin-bottom:4px;line-height:1.5;"><strong>What:</strong> ${esc(inc.what)}</div>
+      ${inc.action?`<div style="font-size:0.82rem;margin-bottom:4px;"><strong>Action:</strong> ${esc(inc.action)}</div>`:''}
+      ${inc.reported?`<div style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);">Reported to: ${esc(inc.reported)}</div>`:''}
+    </div>`).join('');
+}
+function delInc(id){incidents=incidents.filter(i=>i.id!==id);persist();renderIncidents();updateBottom();}
+
+// BOTTOM BAR
+function updateBottom(){
+  const total=logEntries.length, crit=logEntries.filter(e=>e.priority==='critical').length;
+  const fleet=fleetItems.length, inc=incidents.length;
+  document.getElementById('bottomCounts').innerHTML=
+    `Log: <span>${total}</span> | Critical: <span style="color:${crit>0?'var(--red)':'var(--accent)'}">${crit}</span> | Fleet: <span>${fleet}</span> | Incidents: <span style="color:${inc>0?'var(--red)':'var(--accent)'}">${inc}</span>`;
+}
+
+// FIX GRAMMAR
+async function fixGrammar(fieldId,spinnerId){
+  const el=document.getElementById(fieldId);
+  const text=el.value.trim();
+  if(!text){alert('Nothing to fix — type or dictate your entry first.');return;}
+  const sp=document.getElementById(spinnerId);
+  if(sp)sp.style.display='inline';
+  el.style.borderColor='var(--blue)';
+  try{
+    const r=await callClaude(`You are a writing assistant for a mining maintenance shift manager. Fix the grammar, spelling and clarity of this text. Keep it short, direct and plain English. Fix any speech-to-text errors. Do not add fluff or change the meaning. Return only the corrected text. Text: ${text}`);
+    if(r){el.value=r;el.style.borderColor='var(--green)';setTimeout(()=>el.style.borderColor='var(--border)',2000);}
+  }catch(e){alert('AI features need an internet connection. Make sure you have mobile data or WiFi, then try again.');el.style.borderColor='var(--red)';setTimeout(()=>el.style.borderColor='var(--border)',2000);}
+  finally{if(sp)sp.style.display='none';}
+}
+
+// AUTO GENERATE SUMMARY
+async function autoGenerate(){
+  const btn=document.getElementById('autoBtn');
+  const sp=document.getElementById('autoSpin');
+  btn.disabled=true;sp.style.display='inline';
+  const carries=logEntries.filter(e=>e.carry);
+  const crits=logEntries.filter(e=>e.priority==='critical');
+  const watches=logEntries.filter(e=>e.priority==='watch');
+  const down=fleetItems.filter(f=>f.status==='down');
+  const monitor=fleetItems.filter(f=>f.status==='monitor');
+  const absent=crewMembers.filter(c=>c.status==='absent'||c.status==='injured');
+  const checked=checklist.filter(c=>c.done).length;
+  const prompt=`You are writing a shift handover summary for a mining maintenance manager. Write a clear, concise plain English summary. Short paragraphs. No bullet points. Straight to the point. What he needs to know, what needs action, what to watch.
+
+SHIFT: ${setup.out||'N/A'} → ${setup.inMgr||'N/A'} | ${setup.site||'N/A'} | ${setup.shift}
+LOG (${logEntries.length} entries):
+Critical: ${crits.map(e=>e.text).join('; ')||'None'}
+Watch: ${watches.map(e=>e.text).join('; ')||'None'}
+Carry Forward: ${carries.map(e=>e.text).join('; ')||'None'}
+FLEET Down: ${down.map(f=>f.id+' ('+f.type+'): '+f.note).join(', ')||'None'}
+FLEET Monitor: ${monitor.map(f=>f.id+' ('+f.type+'): '+f.note).join(', ')||'None'}
+CREW Absent/Injured: ${absent.map(c=>c.name+' — '+CREW_LABELS[c.status]).join(', ')||'None'}
+Total crew: ${crewMembers.length}
+INCIDENTS: ${incidents.length} logged. ${incidents.map(i=>i.type+': '+i.what).join(' | ')||'None'}
+PRE-STARTS: ${checked}/${checklist.length} completed
+Write the handover summary:`;
+  try{
+    const r=await callClaude(prompt);
+    if(r){sv('handoverNotes',r);handoverNotes=r;persist();showToast('Summary generated ✓');}
+  }catch(e){alert('Could not generate — check internet.');}
+  finally{btn.disabled=false;sp.style.display='none';}
+}
+
+// CLAUDE API
+async function callClaude(prompt){
+  return new Promise(function(resolve, reject){
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://api.anthropic.com/v1/messages', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 30000;
+    xhr.onload = function(){
+      if(xhr.status >= 200 && xhr.status < 300){
+        try{
+          var d = JSON.parse(xhr.responseText);
+          var blk = d.content && d.content.find(function(c){ return c.type==='text'; });
+          resolve(blk && blk.text ? blk.text.trim() : null);
+        }catch(e){ reject(new Error('Parse error')); }
+      } else {
+        reject(new Error('HTTP ' + xhr.status));
+      }
+    };
+    xhr.onerror = function(){ reject(new Error('Network error - check internet connection')); };
+    xhr.ontimeout = function(){ reject(new Error('Request timed out')); };
+    xhr.send(JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1000,
+      messages:[{role:'user',content:prompt}]
+    }));
+  });
+}
+
+// EXPORT
+function refreshExport(){
+  const now=new Date();
+  const crits=logEntries.filter(e=>e.priority==='critical');
+  const carries=logEntries.filter(e=>e.carry);
+  const down=fleetItems.filter(f=>f.status==='down');
+  const inc=incidents.length;
+  const checked=checklist.filter(c=>c.done).length;
+
+  document.getElementById('statsBar').innerHTML=[
+    ['Log Entries',logEntries.length,''],['Critical',crits.length,crits.length>0?'var(--red)':''],
+    ['Carry Fwd',carries.length,carries.length>0?'var(--orange)':''],['Incidents',inc,inc>0?'var(--red)':''],
+    ['Fleet Down',down.length,down.length>0?'var(--red)':''],['Crew',crewMembers.length,''],
+    ['Pre-Starts',`${checked}/${checklist.length}`,checked<checklist.length?'var(--orange)':'var(--green)'],
+  ].map(([l,n,c])=>`<div class="stat-pill"><div class="stat-num"${c?` style="color:${c}"`:''}">${n}</div><div class="stat-lbl">${l}</div></div>`).join('');
+
+  const pl={critical:'⚠ CRITICAL',watch:'👁 WATCH',routine:'✓ ROUTINE',info:'ℹ INFO'};
+  let html=`<div class="ep-title">MAINTENANCE SHIFT HANDOVER</div>
+    <div class="ep-meta">OUTGOING: ${setup.out||'N/A'} → INCOMING: ${setup.inMgr||'N/A'}<br>SITE: ${setup.site||'N/A'} | ${setup.dept||''} | ${setup.shift}<br>AREA: ${setup.area||'N/A'} | ${now.toLocaleDateString('en-AU')} ${now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}</div>`;
+
+  if(handoverNotes){html+=`<div class="ep-section">HANDOVER SUMMARY</div><div class="ep-notes">${br(esc(handoverNotes))}</div>`; }
+
+  if(carries.length){
+    html+=`<div class="ep-section">CARRY FORWARD — ACTION REQUIRED (${carries.length})</div>`;
+    carries.forEach(e=>{html+=`<div class="ep-entry"><span class="ep-time">${e.time}</span><span class="ep-cat">${e.category}</span><span class="ep-carry">↳ CARRY FWD</span><span class="ep-txt">${esc(e.text)}</span></div>`;});
+  }
+
+  if(incidents.length){
+    html+=`<div class="ep-section">INCIDENTS / NEAR MISSES (${incidents.length})</div>`;
+    incidents.forEach(i=>{html+=`<div class="ep-entry" style="flex-direction:column;gap:3px;"><div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="ep-time">${i.time}</span><strong style="color:var(--red);font-family:'Share Tech Mono',monospace;font-size:0.68rem;">${esc(i.type)}</strong>${i.location?`<span style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--muted);">${esc(i.location)}</span>`:''}</div>${i.person?`<div style="font-size:0.78rem;">Involved: ${esc(i.person)}</div>`:''}<div style="font-size:0.82rem;">${esc(i.what)}</div>${i.action?`<div style="font-size:0.78rem;color:var(--muted);">Action taken: ${esc(i.action)}</div>`:''}</div>`;});
+  }
+
+  const sortedLog=[...logEntries].sort((a,b)=>a.time.localeCompare(b.time));
+  html+=`<div class="ep-section">SHIFT LOG (${sortedLog.length} ENTRIES)</div>`;
+  if(!sortedLog.length){html+='<div style="color:var(--muted);font-size:0.8rem;">No entries recorded.</div>';}
+  sortedLog.forEach(e=>{html+=`<div class="ep-entry"><span class="ep-time">${e.time}</span><span class="ep-cat">${e.category}</span><span style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:${e.priority==='critical'?'#E74C3C':e.priority==='watch'?'#E67E22':e.priority==='routine'?'#27AE60':'#556075'}">${pl[e.priority]||e.priority}${e.type==='voice'?' 🎙':''}</span><span class="ep-txt">${esc(e.text)}${e.carry?'<br><span class="ep-carry">↳ CARRY FORWARD</span>':''}</span></div>`;});
+
+  if(fleetItems.length){
+    html+=`<div class="ep-section">FLEET STATUS</div>`;
+    fleetItems.forEach(f=>{html+=`<div class="ep-entry"><span class="ep-time">${f.updated||''}</span><span class="ep-cat">${esc(f.id)}</span><span style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:${f.status==='running'?'#27AE60':f.status==='monitor'?'#E67E22':f.status==='down'?'#E74C3C':'#556075'}">${f.status.toUpperCase()}</span><span class="ep-txt">${esc(f.type)}${f.smr?' | SMR: '+esc(f.smr):''}${f.note?' | '+esc(f.note):''}</span></div>`;});
+  }
+
+  if(crewMembers.length){
+    html+=`<div class="ep-section">CREW THIS SWING</div>`;
+    crewMembers.forEach(c=>{html+=`<div class="ep-entry"><span class="ep-cat">${esc(c.name)}</span><span style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:${CREW_COLORS[c.status]||'#556075'}">${CREW_LABELS[c.status]||c.status}</span><span class="ep-txt">${c.role?esc(c.role):''}${c.note?' — '+esc(c.note):''}</span></div>`;});
+  }
+
+  html+=`<div class="ep-section">PRE-START CHECKS: ${checked}/${checklist.length} COMPLETED</div>`;
+  checklist.forEach(c=>{html+=`<div style="font-size:0.78rem;padding:3px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;"><span style="color:${c.done?'var(--green)':'var(--red)'}">${c.done?'✓':'✗'}</span><span style="flex:1;">${esc(c.text)}</span>${c.time?`<span style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--muted);">${c.time}</span>`:''}</div>`;});
+
+  document.getElementById('exportPreview').innerHTML=html;
+  sv('emailSubject',`Maintenance Handover – ${setup.shift} – ${now.toLocaleDateString('en-AU')} – ${setup.out||'Outgoing'}`);
+}
+
+
+// DOWNLOAD PDF
+function downloadPDF(){
+  var now=new Date();
+  var PC={critical:'#C0392B',watch:'#E67E22',routine:'#27AE60',info:'#777'};
+  var SC={running:'#27AE60',monitor:'#E67E22',down:'#C0392B',parked:'#777'};
+  var carries=logEntries.filter(function(e){return e.carry;});
+  var crits=logEntries.filter(function(e){return e.priority==='critical';});
+  var down=fleetItems.filter(function(f){return f.status==='down';});
+  var checked=checklist.filter(function(c){return c.done;}).length;
+  var sortedLog=logEntries.slice().sort(function(a,b){return a.time.localeCompare(b.time);});
+  var priLabels={critical:'CRITICAL',watch:'WATCH',routine:'ROUTINE',info:'INFO'};
+
+  var statCols='';
+  var stats=[
+    {n:logEntries.length,l:'Log Entries',c:'#333'},
+    {n:crits.length,l:'Critical',c:crits.length?'#C0392B':'#333'},
+    {n:carries.length,l:'Carry Fwd',c:carries.length?'#E67E22':'#333'},
+    {n:logEntries.filter(function(e){return e.priority==='watch';}).length,l:'Watch',c:'#E67E22'},
+    {n:down.length,l:'Fleet Down',c:down.length?'#C0392B':'#333'},
+    {n:incidents.length,l:'Incidents',c:incidents.length?'#C0392B':'#333'},
+    {n:crewMembers.length,l:'Crew',c:'#333'},
+    {n:checked+'/'+checklist.length,l:'Pre-Starts',c:checked<checklist.length?'#E67E22':'#27AE60'}
+  ];
+  for(var i=0;i<stats.length;i++){
+    statCols+='<td style="text-align:center;padding:5px 8px;border-right:1px solid #ccc;">';
+    statCols+='<div style="font-size:14pt;font-weight:bold;color:'+stats[i].c+';">'+stats[i].n+'</div>';
+    statCols+='<div style="font-size:6.5pt;font-family:Courier;color:#777;text-transform:uppercase;letter-spacing:1px;">'+stats[i].l+'</div></td>';
+  }
+
+  var h='<!DOCTYPE html><html><head><meta charset="UTF-8">';
+  h+='<title>Maintenance Handover '+now.toLocaleDateString('en-AU')+'</title>';
+  h+='<style>body{font-family:Helvetica,Arial,sans-serif;font-size:9pt;margin:0;color:#000;background:#fff;}';
+  h+='@page{margin:12mm 12mm 14mm 12mm;size:A4;}table{border-collapse:collapse;width:100%;}</style></head><body>';
+
+  // Header
+  h+='<table style="margin-bottom:4px;"><tr>';
+  h+='<td style="background:#0F1218;padding:10px 14px;width:55%;">';
+  h+='<div style="font-size:20pt;font-weight:bold;color:#fff;letter-spacing:3px;line-height:1;">MAINTENANCE SHIFT HANDOVER</div>';
+  h+='<div style="font-size:7.5pt;color:#F5A623;letter-spacing:2px;margin-top:3px;font-family:Courier;">WORKSHOP &bull; FLEET &bull; CREW &bull; SAFETY</div></td>';
+  h+='<td style="background:#F4F4F4;padding:10px 14px;font-size:8.5pt;vertical-align:top;border-left:3px solid #F5A623;">';
+  h+='<strong>Outgoing:</strong> '+esc(setup.out||'N/A')+'<br>';
+  h+='<strong>Incoming:</strong> '+esc(setup.inMgr||'N/A')+'<br>';
+  h+='<strong>Site:</strong> '+esc(setup.site||'N/A')+' | '+esc(setup.dept||'')+'<br>';
+  h+='<strong>Shift:</strong> '+esc(setup.shift)+' | <strong>Area:</strong> '+esc(setup.area||'N/A')+'<br>';
+  h+='<strong>Date:</strong> '+now.toLocaleDateString('en-AU')+' <strong>Time:</strong> '+now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'});
+  h+='</td></tr></table>';
+
+  // Stats
+  h+='<table style="margin-bottom:8px;border:1px solid #ccc;"><tr>'+statCols+'</tr></table>';
+
+  // Summary
+  if(handoverNotes){
+    h+='<table style="margin-bottom:8px;"><tr>';
+    h+='<td style="background:#0F1218;color:#fff;font-weight:bold;font-size:8pt;letter-spacing:2px;padding:5px 8px;border-bottom:2.5px solid #F5A623;">HANDOVER SUMMARY</td></tr><tr>';
+    h+='<td style="background:#FFFBF0;border-left:4px solid #F5A623;padding:10px 12px;font-size:9pt;line-height:1.6;">'+br(esc(handoverNotes))+'</td></tr></table>';
+  }
+
+  // Carry forward
+  if(carries.length){
+    h+='<table style="margin-bottom:8px;"><tr>';
+    h+='<td colspan="4" style="background:#7D2C00;color:#fff;font-weight:bold;font-size:8pt;letter-spacing:2px;padding:5px 8px;border-bottom:2.5px solid #F5A623;">CARRY FORWARD — ACTION REQUIRED ('+carries.length+')</td></tr>';
+    for(var i=0;i<carries.length;i++){
+      var e=carries[i];
+      h+='<tr><td style="font-family:Courier;font-size:7.5pt;color:#8B6914;white-space:nowrap;padding:3px 6px;border-bottom:1px solid #ddd;">'+e.time+'</td>';
+      h+='<td style="font-family:Courier;font-size:7pt;color:#777;text-transform:uppercase;padding:3px 6px;border-bottom:1px solid #ddd;">'+e.category+'</td>';
+      h+='<td style="font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;" colspan="2">'+esc(e.text)+'</td></tr>';
+    }
+    h+='</table>';
+  }
+
+  // Incidents
+  if(incidents.length){
+    h+='<table style="margin-bottom:8px;"><tr>';
+    h+='<td colspan="4" style="background:#6B0000;color:#fff;font-weight:bold;font-size:8pt;letter-spacing:2px;padding:5px 8px;border-bottom:2.5px solid #C0392B;">INCIDENTS / NEAR MISSES ('+incidents.length+')</td></tr>';
+    for(var i=0;i<incidents.length;i++){
+      var inc=incidents[i];
+      h+='<tr style="background:#FFF5F5;"><td colspan="4" style="padding:6px 8px;border-bottom:1px solid #ddd;border-left:4px solid #C0392B;font-size:8.5pt;line-height:1.6;">';
+      h+='<strong style="color:#C0392B;">'+esc(inc.type)+'</strong> '+inc.time+(inc.location?' | '+esc(inc.location):'')+'<br>';
+      if(inc.person) h+='<em>Involved: '+esc(inc.person)+'</em><br>';
+      h+='<strong>What:</strong> '+esc(inc.what)+'<br>';
+      if(inc.action) h+='<strong>Action:</strong> '+esc(inc.action)+'<br>';
+      if(inc.reported) h+='<span style="font-size:7.5pt;color:#777;">Reported to: '+esc(inc.reported)+'</span>';
+      h+='</td></tr>';
+    }
+    h+='</table>';
+  }
+
+  // Shift log
+  h+='<table style="margin-bottom:8px;">';
+  h+='<tr style="background:#0F1218;color:#fff;">';
+  h+='<th style="font-size:7.5pt;padding:4px 6px;text-align:left;border-bottom:2px solid #F5A623;">TIME</th>';
+  h+='<th style="font-size:7.5pt;padding:4px 6px;text-align:left;border-bottom:2px solid #F5A623;">CATEGORY</th>';
+  h+='<th style="font-size:7.5pt;padding:4px 6px;text-align:left;border-bottom:2px solid #F5A623;">PRI</th>';
+  h+='<th style="font-size:7.5pt;padding:4px 6px;text-align:left;border-bottom:2px solid #F5A623;">ENTRY ('+sortedLog.length+')</th></tr>';
+  for(var i=0;i<sortedLog.length;i++){
+    var e=sortedLog[i];
+    var pc=PC[e.priority]||'#777';
+    var bg=e.carry?'background:#FFF4EC;':i%2===0?'background:#F4F4F4;':'';
+    h+='<tr style="'+bg+'">';
+    h+='<td style="font-family:Courier;font-size:7.5pt;color:#8B6914;white-space:nowrap;padding:3px 6px;border-bottom:1px solid #ddd;">'+e.time+'</td>';
+    h+='<td style="font-family:Courier;font-size:7pt;color:#777;text-transform:uppercase;padding:3px 6px;border-bottom:1px solid #ddd;">'+e.category+'</td>';
+    h+='<td style="font-family:Courier;font-size:7pt;font-weight:bold;color:'+pc+';padding:3px 6px;border-bottom:1px solid #ddd;">'+(priLabels[e.priority]||e.priority)+(e.type==='voice'?' [V]':'')+'</td>';
+    h+='<td style="font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(e.text)+(e.carry?'<br><span style="color:#E67E22;font-size:7pt;font-family:Courier;">CARRY FORWARD</span>':'')+'</td></tr>';
+  }
+  h+='</table>';
+
+  // Fleet
+  if(fleetItems.length){
+    h+='<table style="margin-bottom:8px;">';
+    h+='<tr style="background:#0F1218;color:#fff;">';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">ASSET ID</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">TYPE</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">STATUS</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">SMR</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">NOTES</th></tr>';
+    for(var i=0;i<fleetItems.length;i++){
+      var f=fleetItems[i];
+      var fbg=f.status==='down'?'background:#FFF0F0;':f.status==='monitor'?'background:#FFFBF0;':i%2===0?'background:#F4F4F4;':'';
+      h+='<tr style="'+fbg+'">';
+      h+='<td style="font-weight:bold;font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(f.id)+'</td>';
+      h+='<td style="font-size:7.5pt;font-family:Courier;color:#777;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(f.type)+'</td>';
+      h+='<td style="font-size:7.5pt;font-family:Courier;font-weight:bold;color:'+(SC[f.status]||'#777')+';padding:3px 6px;border-bottom:1px solid #ddd;">'+f.status.toUpperCase()+'</td>';
+      h+='<td style="font-size:7.5pt;font-family:Courier;color:#777;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(f.smr||'')+'</td>';
+      h+='<td style="font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(f.note||'')+'</td></tr>';
+    }
+    h+='</table>';
+  }
+
+  // Crew
+  if(crewMembers.length){
+    h+='<table style="margin-bottom:8px;">';
+    h+='<tr style="background:#0F1218;color:#fff;">';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">NAME</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">ROLE</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">STATUS</th>';
+    h+='<th style="font-size:7.5pt;padding:4px 6px;border-bottom:2px solid #F5A623;text-align:left;">NOTES</th></tr>';
+    for(var i=0;i<crewMembers.length;i++){
+      var c=crewMembers[i];
+      var cbg=c.status==='absent'||c.status==='injured'?'background:#FFF0F0;':c.status==='restricted'?'background:#FFFBF0;':i%2===0?'background:#F4F4F4;':'';
+      h+='<tr style="'+cbg+'">';
+      h+='<td style="font-weight:bold;font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(c.name)+'</td>';
+      h+='<td style="font-size:7.5pt;font-family:Courier;color:#777;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(c.role||'')+'</td>';
+      h+='<td style="font-size:7.5pt;font-family:Courier;font-weight:bold;color:'+(CREW_COLORS[c.status]||'#777')+';padding:3px 6px;border-bottom:1px solid #ddd;">'+(CREW_LABELS[c.status]||c.status)+'</td>';
+      h+='<td style="font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(c.note||'')+'</td></tr>';
+    }
+    h+='</table>';
+  }
+
+  // Pre-starts
+  h+='<table style="margin-bottom:10px;">';
+  h+='<tr><td colspan="3" style="background:#0F1218;color:#fff;font-weight:bold;font-size:8pt;letter-spacing:2px;padding:5px 8px;border-bottom:2.5px solid #F5A623;">PRE-START CHECKS: '+checked+'/'+checklist.length+' COMPLETED</td></tr>';
+  for(var i=0;i<checklist.length;i++){
+    var ck=checklist[i];
+    var ckbg=i%2===0?'background:#F4F4F4;':'';
+    h+='<tr style="'+ckbg+'">';
+    h+='<td style="font-size:10pt;font-weight:bold;color:'+(ck.done?'#27AE60':'#C0392B')+';padding:3px 6px;border-bottom:1px solid #ddd;text-align:center;width:20px;">'+(ck.done?'✓':'✗')+'</td>';
+    h+='<td style="font-size:8.5pt;padding:3px 6px;border-bottom:1px solid #ddd;">'+esc(ck.text)+'</td>';
+    h+='<td style="font-family:Courier;font-size:7.5pt;color:'+(ck.done?'#27AE60':'#C0392B')+';padding:3px 6px;border-bottom:1px solid #ddd;white-space:nowrap;">'+(ck.done?ck.time:'NOT DONE')+'</td></tr>';
+  }
+  h+='</table>';
+
+  // Signature
+  h+='<table style="background:#F4F4F4;border-top:2px solid #F5A623;">';
+  h+='<tr><td style="padding:8px 12px;font-size:8.5pt;"><strong>Outgoing Manager:</strong> '+esc(setup.out||'')+'</td>';
+  h+='<td style="padding:8px 12px;font-size:8.5pt;"><strong>Signature:</strong> _______________________________</td>';
+  h+='<td style="padding:8px 12px;font-size:8.5pt;text-align:right;"><strong>Time:</strong> '+now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})+'</td></tr></table>';
+  h+='</body></html>';
+
+  var win=window.open('','_blank','width=900,height=700');
+  if(!win){alert('Pop-up blocked. Allow pop-ups for this page then try again.');return;}
+  win.document.write(h);
+  win.document.close();
+  win.focus();
+  setTimeout(function(){win.print();},600);
+}
+
+// EMAIL
+function openEmail(){refreshExport();document.getElementById('emailModal').classList.add('open');}
+function closeEmail(){document.getElementById('emailModal').classList.remove('open');}
+function sendEmail(){
+  const to=v('emailTo');
+  const subject=encodeURIComponent(v('emailSubject')||'Maintenance Handover');
+  const now=new Date();
+  const pl={critical:'[CRITICAL]',watch:'[WATCH]',routine:'[ROUTINE]',info:'[INFO]'};
+  const sorted=[...logEntries].sort((a,b)=>a.time.localeCompare(b.time));
+  let body=`MAINTENANCE SHIFT HANDOVER\n${'='.repeat(50)}\nOutgoing: ${setup.out||'N/A'} → Incoming: ${setup.inMgr||'N/A'}\nSite: ${setup.site||'N/A'} | ${setup.dept||''} | ${setup.shift}\nArea: ${setup.area||'N/A'} | ${now.toLocaleDateString('en-AU')} ${now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})}\n\n`;
+  if(handoverNotes){body+=`HANDOVER SUMMARY\n${'─'.repeat(40)}\n${handoverNotes}\n\n`;}
+  const carries=logEntries.filter(e=>e.carry);
+  if(carries.length){body+=`CARRY FORWARD (${carries.length} items)\n${'─'.repeat(40)}\n`;carries.forEach(e=>{body+=`${e.time}  ${e.category}  ${e.text}\n`;});body+='\n';}
+  if(incidents.length){body+=`INCIDENTS (${incidents.length})\n${'─'.repeat(40)}\n`;incidents.forEach(i=>{body+=`${i.time}  ${i.type}${i.location?' | '+i.location:''}\nInvolved: ${i.person||'N/A'}\n${i.what}\nAction: ${i.action||'N/A'}\nReported to: ${i.reported||'N/A'}\n\n`;});}
+  body+=`SHIFT LOG\n${'─'.repeat(40)}\n`;
+  sorted.forEach(e=>{body+=`${e.time}  ${e.category}  ${(pl[e.priority]||e.priority)}  ${e.text}${e.carry?' [CARRY FWD]':''}${e.type==='voice'?' [VOICE]':''}\n`;});
+  if(fleetItems.length){body+=`\nFLEET STATUS\n${'─'.repeat(40)}\n`;fleetItems.forEach(f=>{body+=`${f.id}  ${f.status.toUpperCase()}  ${f.type}${f.smr?' SMR:'+f.smr:''}${f.note?' | '+f.note:''}\n`;});}
+  if(crewMembers.length){body+=`\nCREW\n${'─'.repeat(40)}\n`;crewMembers.forEach(c=>{body+=`${c.name}  ${(CREW_LABELS[c.status]||c.status)}  ${c.role||''}${c.note?' — '+c.note:''}\n`;});}
+  const done=checklist.filter(c=>c.done).length;
+  body+=`\nPRE-START CHECKS: ${done}/${checklist.length}\n${'─'.repeat(40)}\n`;
+  checklist.forEach(c=>{body+=`[${c.done?'X':' '}] ${c.text}${c.time?' ('+c.time+')':''}\n`;});
+  window.location.href=`mailto:${to}?subject=${subject}&body=${encodeURIComponent(body)}`;
+  closeEmail();
+}
+
+// NEW SWING / CLEAR
+function newSwing(){
+  if(!confirm('Start new swing? This swing will be saved to History. Setup is kept.'))return;
+  // Archive current swing before clearing
+  if(logEntries.length||fleetItems.length||incidents.length||handoverNotes){
+    const archive={
+      savedAt:new Date().toLocaleDateString('en-AU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+      setup:{...setup},
+      log:[...logEntries],
+      fleet:[...fleetItems],
+      crew:[...crewMembers],
+      incidents:[...incidents],
+      checklist:[...checklist],
+      notes:handoverNotes
+    };
+    swingHistory.push(archive);
+    // Keep last 20 swings
+    if(swingHistory.length>20)swingHistory=swingHistory.slice(-20);
+  }
+  logEntries=[];fleetItems=[];crewMembers=[];incidents=[];
+  checklist=DEFAULT_CHECKS.map(t=>({text:t,done:false,time:'',custom:false}));
+  handoverNotes='';persist();renderAll();showToast('Swing archived and reset ✓');
+}
+function clearAll(){
+  if(!confirm('Clear EVERYTHING including setup? Cannot be undone.'))return;
+  Object.values(SK).forEach(k=>localStorage.removeItem(k));
+  logEntries=[];fleetItems=[];crewMembers=[];incidents=[];
+  checklist=DEFAULT_CHECKS.map(t=>({text:t,done:false,time:'',custom:false}));
+  handoverNotes='';setup={out:'',inMgr:'',site:'',shift:'Day Shift',dept:'',area:''};
+  renderAll();
+}
+
+// TOAST
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200);}
+
+// UTILS
+function nowTime(){const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function v(id){var el=document.getElementById(id);return el?el.value:'';}
+function sv(id,val){const el=document.getElementById(id);if(el)el.value=val;}
+function flash(id){const el=document.getElementById(id);if(!el)return;el.style.borderColor='var(--red)';setTimeout(()=>el.style.borderColor='var(--border)',1200);}
+
+init();
+</script>
+</body>
+</html>
